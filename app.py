@@ -1,5 +1,7 @@
 import streamlit as st
 import pandas as pd
+import os
+import base64
 
 # Configuração da Página
 st.set_page_config(
@@ -139,15 +141,14 @@ st.markdown("""
         align-items: center;
         margin-bottom: 6px;
         box-sizing: border-box;
-        gap: 10px;
+        gap: 12px;
     }
 
-    .icon-container {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
+    .topic-icon-img {
+        width: 26px;
+        height: 26px;
+        object-fit: contain;
+        flex-shrink: 0;
     }
     
     /* Caixas de Valores */
@@ -163,6 +164,19 @@ st.markdown("""
         border: 1px solid #1e3d60;
         margin-bottom: 6px;
         box-sizing: border-box;
+    }
+
+    /* Percentual: cores conforme o atingimento da meta */
+    .percentual-meta-atingida {
+        background-color: #123629;
+        color: #86efac;
+        border-color: #287a50;
+    }
+
+    .percentual-abaixo-meta {
+        background-color: #3a2028;
+        color: #ff8a80;
+        border-color: #84404a;
     }
 
     /* Destaque para a coluna Falta */
@@ -190,17 +204,33 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Definição dos Ícones Vetoriais SVG Customizados
-ICONS = {
-    "igreja": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6m-3-3h6"/><path d="M4 22V10l8-5 8 5v12H4z"/><path d="M10 22v-5a2 2 0 0 1 4 0v5"/></svg>""",
-    "membros": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#8bc34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>""",
-    "retornando": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#ffb74d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.4-.4.4-1 0-1.4l-2.2-2.2"/><path d="M13 9h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L7 9"/><path d="m21 15-3-3m0 0 3-3m-3 3h8"/></svg>""",
-    "jejum": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#ffb74d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14c-2.5 0-4 1.5-4 3.5S3.5 21 6 21s4-1.5 4-3.5S8.5 14 6 14z"/><path d="M15 5h5l1 12a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3L15 5z"/><path d="M15 9h6"/></svg>""",
-    "batismo": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#4dd0e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 9v6"/><path d="M9 12h6"/><path d="M2 18c2 0 3 1 5 1s3-1 5-1 3 1 5 1 3-1 5-1"/><path d="M2 21c2 0 3 1 5 1s3-1 5-1 3 1 5 1 3-1 5-1"/></svg>""",
-    "missionarios": """<svg class="icon-container" viewBox="0 0 24 24" fill="#ffffff" stroke="#4dd0e1" stroke-width="1.5"><rect x="3" y="8" width="8" height="12" rx="1" fill="#ffffff" stroke="#4dd0e1"/><rect x="13" y="8" width="8" height="12" rx="1" fill="#ffffff" stroke="#4dd0e1"/><circle cx="7" cy="4" r="2" fill="#4dd0e1"/><circle cx="17" cy="4" r="2" fill="#4dd0e1"/><rect x="4.5" y="10" width="3.5" height="2" rx="0.5" fill="#000000"/><rect x="14.5" y="10" width="3.5" height="2" rx="0.5" fill="#000000"/><path d="M7 12v6M17 12v6" stroke="#000000" stroke-width="1"/></svg>""",
-    "templo_azul": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#00b4d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 6l-3 3h6l-3-3z"/><path d="M5 22V11l7-4 7 4v11H5z"/><path d="M9 22v-4a3 3 0 0 1 6 0v4"/><circle cx="12" cy="2" r="1" fill="#00b4d8"/></svg>""",
-    "templo_cinza": """<svg class="icon-container" viewBox="0 0 24 24" fill="none" stroke="#8a9ba8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 6l-3 3h6l-3-3z"/><path d="M5 22V11l7-4 7 4v11H5z"/><path d="M9 22v-4a3 3 0 0 1 6 0v4"/><circle cx="12" cy="2" r="1" fill="#8a9ba8"/></svg>"""
-}
+# Função para carregar imagem da pasta "Imagens" em Base64
+def obter_imagem_html(nome_indicador):
+    pasta_imagens = os.path.join(os.path.dirname(__file__), "Imagens")
+    
+    # Procura arquivos compatíveis (.png, .jpg, .jpeg, .svg, .webp)
+    extensoes = [".png", ".jpg", ".jpeg", ".svg", ".webp"]
+    caminho_encontrado = None
+    
+    for ext in extensoes:
+        caminho_teste = os.path.join(pasta_imagens, f"{nome_indicador}{ext}")
+        if os.path.exists(caminho_teste):
+            caminho_encontrado = caminho_teste
+            break
+            
+    if caminho_encontrado:
+        try:
+            with open(caminho_encontrado, "rb") as f:
+                dados_encoded = base64.b64encode(f.read()).decode("utf-8")
+            ext = os.path.splitext(caminho_encontrado)[1].replace(".", "")
+            if ext == "svg":
+                mime = "image/svg+xml"
+            else:
+                mime = f"image/{ext}"
+            return f'<img src="data:{mime};base64,{dados_encoded}" class="topic-icon-img" />'
+        except Exception:
+            return ""
+    return ""
 
 # Função para carregar os dados do Excel
 @st.cache_data(ttl=60)
@@ -253,44 +283,44 @@ if not df.empty:
     # Filtrar dados
     df_filtrado = df[(df['ANO'] == ano_sel) & (df['UNIDADES'] == unid_sel)]
     
-    # Definição dos Grupos e Tópicos com SVG Vetorial
+    # Definição dos Grupos e Tópicos
     grupos_responsabilidades = [
         {
             "pilar": "VIVER O EVANGELHO DE JESUS CRISTO",
             "classe": "p-viver",
             "topicos": [
-                {"nome": "Frequência da Reunião Sacramental", "icone": ICONS["igreja"]},
-                {"nome": "Membros Participantes", "icone": ICONS["membros"]}
+                {"nome": "Frequência da Reunião Sacramental"},
+                {"nome": "Membros Participantes"}
             ]
         },
         {
             "pilar": "CUIDAR DOS NECESSITADOS",
             "classe": "p-cuidar",
             "topicos": [
-                {"nome": "Membros Retornando", "icone": ICONS["retornando"]},
-                {"nome": "Membros Jejuando", "icone": ICONS["jejum"]}
+                {"nome": "Membros Retornando"},
+                {"nome": "Membros Jejuando"}
             ]
         },
         {
             "pilar": "CONVIDAR TODOS A RECEBER O EVANGELHO",
             "classe": "p-convidar",
             "topicos": [
-                {"nome": "Batismos de Conversos", "icone": ICONS["batismo"]},
-                {"nome": "Missionários Servindo do Brasil", "icone": ICONS["missionarios"]}
+                {"nome": "Batismos de Conversos"},
+                {"nome": "Missionários Servindo do Brasil"}
             ]
         },
         {
             "pilar": "UNIR AS FAMÍLIAS POR TODA A ETERNIDADE",
             "classe": "p-unir",
             "topicos": [
-                {"nome": "Recomendações para o Templo - Membros com Investidura", "icone": ICONS["templo_azul"]},
-                {"nome": "Recomendações para o Templo - Membros sem Investidura", "icone": ICONS["templo_cinza"]}
+                {"nome": "Recomendações para o Templo - Membros com Investidura"},
+                {"nome": "Recomendações para o Templo - Membros sem Investidura"}
             ]
         }
     ]
 
     # Cabeçalho da Tabela
-    col1, col2, col3, col4, col5 = st.columns([2.5, 5, 2, 2, 2])
+    col1, col2, col3, col4, col5, col6 = st.columns([2.5, 5, 1.7, 1.7, 1.7, 1.7])
     with col1:
         st.markdown("<div class='grid-header'>RESPONSABILIDADES</div>", unsafe_allow_html=True)
     with col2:
@@ -300,13 +330,15 @@ if not df.empty:
     with col4:
         st.markdown("<div class='grid-header'>ALCANÇADO</div>", unsafe_allow_html=True)
     with col5:
+        st.markdown("<div class='grid-header'>PERCENTUAL</div>", unsafe_allow_html=True)
+    with col6:
         st.markdown("<div class='grid-header'>FALTA</div>", unsafe_allow_html=True)
         
     st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
     # Renderização dos Blocos
     for grupo in grupos_responsabilidades:
-        col1, col2, col3, col4, col5 = st.columns([2.5, 5, 2, 2, 2])
+        col1, col2, col3, col4, col5, col6 = st.columns([2.5, 5, 1.7, 1.7, 1.7, 1.7])
         
         # Coluna 1: Responsabilidade
         with col1:
@@ -315,11 +347,12 @@ if not df.empty:
                 unsafe_allow_html=True
             )
             
-        # Coluna 2: Tópicos com Ícones SVG
+        # Coluna 2: Tópicos carregando imagem da pasta Imagens
         with col2:
             for t in grupo["topicos"]:
+                img_tag = obter_imagem_html(t['nome'])
                 st.markdown(
-                    f"<div class='topic-row'>{t['icone']}<span>{t['nome']}</span></div>", 
+                    f"<div class='topic-row'>{img_tag}<span>{t['nome']}</span></div>", 
                     unsafe_allow_html=True
                 )
                 
@@ -337,8 +370,23 @@ if not df.empty:
                 val_alc = int(dado_topico['V. ALCANÇADO'].values[0]) if not dado_topico.empty and 'V. ALCANÇADO' in dado_topico and pd.notna(dado_topico['V. ALCANÇADO'].values[0]) else 0
                 st.markdown(f"<div class='val-box'>{val_alc}</div>", unsafe_allow_html=True)
 
-        # Coluna 5: Falta
+        # Coluna 5: Percentual de atingimento da meta
         with col5:
+            for t in grupo["topicos"]:
+                dado_topico = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == t['nome'].strip().lower()]
+                percentual = "—"
+                classe_percentual = ""
+                if not dado_topico.empty:
+                    meta = dado_topico['V. META'].iloc[0]
+                    alcancado = dado_topico['V. ALCANÇADO'].iloc[0]
+                    if pd.notna(meta) and pd.notna(alcancado) and meta > 0:
+                        atingimento = alcancado / meta
+                        percentual = f"{atingimento:.1%}".replace(".", ",")
+                        classe_percentual = "percentual-meta-atingida" if atingimento >= 1 else "percentual-abaixo-meta"
+                st.markdown(f"<div class='val-box {classe_percentual}'>{percentual}</div>", unsafe_allow_html=True)
+
+        # Coluna 6: Falta
+        with col6:
             for t in grupo["topicos"]:
                 dado_topico = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == t['nome'].strip().lower()]
                 
