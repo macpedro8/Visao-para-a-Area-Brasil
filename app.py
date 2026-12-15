@@ -167,13 +167,15 @@ st.markdown("""
     }
 
     /* Percentual: cores conforme o atingimento da meta */
-    .percentual-meta-atingida {
+    .val-box.percentual-meta-atingida,
+    .val-box-falta.percentual-meta-atingida {
         background-color: #123629;
         color: #86efac;
         border-color: #287a50;
     }
 
-    .percentual-abaixo-meta {
+    .val-box.percentual-abaixo-meta,
+    .val-box-falta.percentual-abaixo-meta {
         background-color: #3a2028;
         color: #ff8a80;
         border-color: #84404a;
@@ -181,15 +183,15 @@ st.markdown("""
 
     /* Destaque para a coluna Falta */
     .val-box-falta {
-        background-color: #1a2332;
-        color: #ff8a80;
+        background-color: #122840;
+        color: #ffffff;
         text-align: center;
         height: 44px;
         line-height: 44px;
         border-radius: 4px;
         font-size: 17px;
         font-weight: bold;
-        border: 1px solid #3c242e;
+        border: 1px solid #1e3d60;
         margin-bottom: 6px;
         box-sizing: border-box;
     }
@@ -398,7 +400,16 @@ if not df.empty:
                 else:
                     val_falta = val_meta - val_alc
                     
-                st.markdown(f"<div class='val-box-falta'>{val_falta}</div>", unsafe_allow_html=True)
+                classe_falta = ""
+                falta_exibida = str(abs(val_falta))
+                if not dado_topico.empty:
+                    meta = dado_topico['V. META'].iloc[0]
+                    alcancado = dado_topico['V. ALCANÇADO'].iloc[0]
+                    if pd.notna(meta) and pd.notna(alcancado) and meta > 0:
+                        classe_falta = "percentual-meta-atingida" if alcancado >= meta else "percentual-abaixo-meta"
+                        if alcancado > meta:
+                            falta_exibida = f"+{abs(val_falta)}"
+                st.markdown(f"<div class='val-box-falta {classe_falta}'>{falta_exibida}</div>", unsafe_allow_html=True)
 
 # Rodapé
 st.markdown("<p class='footer-quote'>\"Eu plantei; Apolo regou; mas Deus deu o crescimento.\" (1 Coríntios 3:6)</p>", unsafe_allow_html=True)
