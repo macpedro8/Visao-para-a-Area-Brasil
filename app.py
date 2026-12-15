@@ -414,7 +414,7 @@ def obter_imagem_html(nome_indicador):
 @st.cache_data(ttl=60)
 def carregar_dados():
     try:
-        xls = pd.ExcelFile("DADOS.xlsx")
+        xls = pd.ExcelFile(os.path.join(os.path.dirname(__file__), "DADOS.xlsx"))
         dfs = []
         for sheet_name in xls.sheet_names:
             temp_df = pd.read_excel(xls, sheet_name=sheet_name)
@@ -589,19 +589,43 @@ if not df.empty:
 
 # Ações práticas, antes da citação. O retrato original é enquadrado com CSS,
 # mantendo a imagem de referência intacta e sem exibir seu fundo externo.
-caminho_referencia = os.path.join(os.path.dirname(__file__), "Imagens", "Referencia_acoes_area.png")
-with open(caminho_referencia, "rb") as arquivo_referencia:
-    retrato_base64 = base64.b64encode(arquivo_referencia.read()).decode("ascii")
+arquivos_acoes = [
+    "Referencia_acoes_area.png", "Acao_batismos.png", "Acao_frequencia.png",
+    "Acao_templo.png", "Acao_missionarios.png",
+]
+imagens_acoes = {}
+for nome_arquivo in arquivos_acoes:
+    caminho = os.path.join(os.path.dirname(__file__), "Imagens", nome_arquivo)
+    try:
+        with open(caminho, "rb") as arquivo:
+            imagens_acoes[nome_arquivo] = base64.b64encode(arquivo.read()).decode("ascii")
+    except FileNotFoundError:
+        pass
+
+imagens_ausentes = [nome for nome in arquivos_acoes if nome not in imagens_acoes]
+if imagens_ausentes:
+    st.warning(
+        "Algumas imagens não foram encontradas. Envie a pasta Imagens para o "
+        "mesmo diretório do app.py no GitHub, mantendo os nomes dos arquivos. "
+        "Arquivos ausentes: " + ", ".join(imagens_ausentes)
+    )
+
+retrato_base64 = imagens_acoes.get("Referencia_acoes_area.png")
+retrato_html = (
+    f'<div class="area-christ-portrait"><img src="data:image/png;base64,{retrato_base64}" '
+    'alt="Jesus Cristo, ao centro das ações da Visão para a Área" /></div>'
+    if retrato_base64 else ""
+)
 
 def figura_acao(nome_arquivo, descricao):
-    caminho = os.path.join(os.path.dirname(__file__), "Imagens", nome_arquivo)
-    with open(caminho, "rb") as arquivo:
-        conteudo = base64.b64encode(arquivo.read()).decode("ascii")
+    conteudo = imagens_acoes.get(nome_arquivo)
+    if conteudo is None:
+        return ""
     return f'<img class="area-action-icon" src="data:image/png;base64,{conteudo}" alt="{descricao}" />'
 
 st.markdown(f"""
 <section class="area-actions" aria-label="Ações práticas da Visão para a Área">
-<div class="area-christ-portrait"><img src="data:image/png;base64,{retrato_base64}" alt="Jesus Cristo, ao centro das ações da Visão para a Área" /></div>
+{retrato_html}
 <article class="area-action-card action-baptisms">
 <div class="area-action-heading"><h3>Batismos de Conversos</h3>{figura_acao("Acao_batismos.png", "Símbolo do batismo")}</div>
 <ul><li>Reunião de coordenação missionária semanal</li><li>Ninguém senta sozinho</li></ul>
