@@ -113,10 +113,10 @@ st.markdown("""
         margin-bottom: 12px;
     }
     
-    .p-viver { color: #8bc34a; border-left: 5px solid #8bc34a; }
-    .p-cuidar { color: #ffb74d; border-left: 5px solid #ffb74d; }
-    .p-convidar { color: #4dd0e1; border-left: 5px solid #4dd0e1; }
-    .p-unir { color: #ba68c8; border-left: 5px solid #ba68c8; }
+    .p-viver { color: #e66a21; border-left: 5px solid #e66a21; }
+    .p-cuidar { color: #075078; border-left: 5px solid #075078; }
+    .p-convidar { color: #50a83e; border-left: 5px solid #50a83e; }
+    .p-unir { color: #01b6d0; border-left: 5px solid #01b6d0; }
     
     /* Grade de Cabeçalho */
     .grid-header {
@@ -146,13 +146,6 @@ st.markdown("""
         gap: 12px;
     }
 
-    .topic-icon-img {
-        width: 26px;
-        height: 26px;
-        object-fit: contain;
-        flex-shrink: 0;
-    }
-    
     /* Caixas de Valores */
     .val-box {
         background-color: #122840;
@@ -217,7 +210,30 @@ st.markdown("""
         border: none;
     }
     .indicators-table th, .indicators-table td { vertical-align: middle; }
-    .indicators-table th.grid-header { line-height: 1.35; overflow-wrap: anywhere; }
+    .indicators-table th.grid-header {
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        text-align: center !important;
+    }
+    .filter-label {
+        text-align: center;
+        color: #a0aec0;
+        font-size: 12px;
+        font-weight: 600;
+        margin: 0 0 12px;
+    }
+    [data-testid="stColumn"]:has(.filter-label) > [data-testid="stVerticalBlock"]
+    > [data-testid="stElementContainer"]:has([role="radiogroup"]) {
+        align-self: center;
+        margin-inline: auto;
+        max-width: 100%;
+    }
+    [data-testid="stColumn"]:has(.filter-label) [role="radiogroup"] {
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-inline: auto;
+        max-width: 100%;
+    }
     .indicators-table .pillar-box-merged {
         display: table-cell;
         height: auto;
@@ -235,7 +251,15 @@ st.markdown("""
         overflow-wrap: anywhere;
     }
     .indicator-topic-content { display: flex; align-items: center; gap: 12px; }
-    .indicator-topic-content span { min-width: 0; }
+    .indicator-topic-content span { min-width: 0; color: var(--topic-color); }
+    .indicators-table tbody .pillar-box-merged,
+    .indicators-table tbody .topic-row,
+    .indicators-table tbody .indicator-amount {
+        background-color: var(--group-background);
+        color: #ffffff;
+        border-color: var(--group-background);
+    }
+    .indicators-table tbody .indicator-topic-content span { color: #ffffff; }
 
     /* Ações práticas: texto responsivo sobre o fundo do próprio painel. */
     .area-actions {
@@ -260,7 +284,7 @@ st.markdown("""
     .area-action-card:nth-of-type(odd) { padding-right: 96px; }
     .area-action-card:nth-of-type(even) { padding-left: 112px; }
     .action-baptisms {
-        background: #037aa0;
+        background: #075078;
         --curve-x: calc(100% + 12px);
         --curve-y: calc(100% + 12px);
     }
@@ -437,34 +461,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Função para carregar imagem da pasta "Imagens" em Base64
-def obter_imagem_html(nome_indicador):
-    pasta_imagens = os.path.join(os.path.dirname(__file__), "Imagens")
-    
-    # Procura arquivos compatíveis (.png, .jpg, .jpeg, .svg, .webp)
-    extensoes = [".png", ".jpg", ".jpeg", ".svg", ".webp"]
-    caminho_encontrado = None
-    
-    for ext in extensoes:
-        caminho_teste = os.path.join(pasta_imagens, f"{nome_indicador}{ext}")
-        if os.path.exists(caminho_teste):
-            caminho_encontrado = caminho_teste
-            break
-            
-    if caminho_encontrado:
-        try:
-            with open(caminho_encontrado, "rb") as f:
-                dados_encoded = base64.b64encode(f.read()).decode("utf-8")
-            ext = os.path.splitext(caminho_encontrado)[1].replace(".", "")
-            if ext == "svg":
-                mime = "image/svg+xml"
-            else:
-                mime = f"image/{ext}"
-            return f'<img src="data:{mime};base64,{dados_encoded}" class="topic-icon-img" />'
-        except Exception:
-            return ""
-    return ""
-
 # Função para carregar os dados do Excel
 @st.cache_data(ttl=60)
 def carregar_dados():
@@ -491,7 +487,7 @@ if not df.empty:
     col_f1, col_f2 = st.columns([1, 4])
     
     with col_f1:
-        st.caption("ANO")
+        st.markdown('<p class="filter-label">ANO</p>', unsafe_allow_html=True)
         anos_disponiveis = sorted(df['ANO'].dropna().unique().astype(int))
         if hasattr(st, "segmented_control"):
             ano_sel = st.segmented_control("ANO", anos_disponiveis, default=anos_disponiveis[0], label_visibility="collapsed")
@@ -499,7 +495,7 @@ if not df.empty:
             ano_sel = st.radio("ANO", anos_disponiveis, horizontal=True, label_visibility="collapsed")
         
     with col_f2:
-        st.caption("UNIDADE")
+        st.markdown('<p class="filter-label">UNIDADE</p>', unsafe_allow_html=True)
         unidades_disponiveis = df['UNIDADES'].dropna().unique().tolist()
         if hasattr(st, "segmented_control"):
             unid_sel = st.segmented_control("UNIDADE", unidades_disponiveis, default=unidades_disponiveis[0], label_visibility="collapsed")
@@ -521,6 +517,7 @@ if not df.empty:
         {
             "pilar": "VIVER O EVANGELHO DE JESUS CRISTO",
             "classe": "p-viver",
+            "cor": "#e66a21",
             "topicos": [
                 {"nome": "Frequência da Reunião Sacramental"},
                 {"nome": "Membros Participantes"}
@@ -529,6 +526,7 @@ if not df.empty:
         {
             "pilar": "CUIDAR DOS NECESSITADOS",
             "classe": "p-cuidar",
+            "cor": "#075078",
             "topicos": [
                 {"nome": "Membros Retornando"},
                 {"nome": "Membros Jejuando"}
@@ -537,14 +535,16 @@ if not df.empty:
         {
             "pilar": "CONVIDAR TODOS A RECEBER O EVANGELHO",
             "classe": "p-convidar",
+            "cor": "#50a83e",
             "topicos": [
                 {"nome": "Batismos de Conversos"},
-                {"nome": "Missionários Servindo do Brasil"}
+                {"nome": "Missionários Servindo do Brasil", "cor": "#50a83e"}
             ]
         },
         {
             "pilar": "UNIR AS FAMÍLIAS POR TODA A ETERNIDADE",
             "classe": "p-unir",
+            "cor": "#01b6d0",
             "topicos": [
                 {"nome": "Recomendações para o Templo - Membros com Investidura"},
                 {"nome": "Recomendações para o Templo - Membros sem Investidura"}
@@ -558,7 +558,7 @@ if not df.empty:
     tabela.append('<colgroup><col style="width:17.5%"><col style="width:35%">' + '<col style="width:11.875%">' * 4 + '</colgroup>')
     tabela.append('<thead><tr>' + ''.join(f'<th scope="col" class="grid-header">{titulo}</th>' for titulo in cabecalhos) + '</tr></thead>')
     for grupo in grupos_responsabilidades:
-        tabela.append('<tbody>')
+        tabela.append(f'<tbody class="group-{grupo["classe"]}" style="--group-background: {grupo["cor"]}">')
         for indice, topico in enumerate(grupo["topicos"]):
             dado = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == topico['nome'].strip().lower()]
             registro = dado.iloc[0] if not dado.empty else None
@@ -579,8 +579,9 @@ if not df.empty:
             tabela.append('<tr>')
             if indice == 0:
                 tabela.append(f'<td rowspan="{len(grupo["topicos"])}" class="pillar-box-merged {grupo["classe"]}">{escape(grupo["pilar"])}</td>')
-            tabela.append(f'<td class="topic-row"><div class="indicator-topic-content">{obter_imagem_html(topico["nome"])}<span>{escape(topico["nome"])}</span></div></td>')
-            tabela.append(f'<td class="val-box">{val_meta}</td><td class="val-box">{val_alc}</td>')
+            cor_topico = topico.get("cor", grupo["cor"])
+            tabela.append(f'<td class="topic-row" style="--topic-color: {cor_topico}"><div class="indicator-topic-content"><span>{escape(topico["nome"])}</span></div></td>')
+            tabela.append(f'<td class="val-box indicator-amount">{val_meta}</td><td class="val-box indicator-amount">{val_alc}</td>')
             tabela.append(f'<td class="val-box {classe}">{percentual}</td><td class="val-box-falta {classe}">{falta_exibida}</td>')
             tabela.append('</tr>')
         tabela.append('</tbody>')
