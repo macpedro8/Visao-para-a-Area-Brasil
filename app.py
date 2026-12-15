@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import os
 import base64
+from html import escape
 
 # Configuração da Página
 st.set_page_config(
@@ -204,6 +205,37 @@ st.markdown("""
         margin-top: 30px;
         font-size: 20px;
     }
+
+    /* Uma tabela compartilha a altura de cada linha entre todas as células. */
+    .indicators-scroll { width: 100%; overflow-x: auto; }
+    .stApp table.indicators-table {
+        width: 100%;
+        min-width: 800px;
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 10px 6px;
+        border: none;
+    }
+    .indicators-table th, .indicators-table td { vertical-align: middle; }
+    .indicators-table th.grid-header { line-height: 1.35; overflow-wrap: anywhere; }
+    .indicators-table .pillar-box-merged {
+        display: table-cell;
+        height: auto;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    .indicators-table .topic-row,
+    .indicators-table .val-box,
+    .indicators-table .val-box-falta {
+        display: table-cell;
+        height: 44px;
+        padding: 9px 10px;
+        line-height: 1.4;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    .indicator-topic-content { display: flex; align-items: center; gap: 12px; }
+    .indicator-topic-content span { min-width: 0; }
 
     /* Ações práticas: texto responsivo sobre o fundo do próprio painel. */
     .area-actions {
@@ -520,95 +552,40 @@ if not df.empty:
         }
     ]
 
-    # Cabeçalho da Tabela
-    col1, col2, col3, col4, col5, col6 = st.columns([2.5, 5, 1.7, 1.7, 1.7, 1.7])
-    with col1:
-        st.markdown("<div class='grid-header'>RESPONSABILIDADES</div>", unsafe_allow_html=True)
-    with col2:
-        st.markdown("<div class='grid-header'>INDICADOR / TÓPICO</div>", unsafe_allow_html=True)
-    with col3:
-        st.markdown("<div class='grid-header'>META</div>", unsafe_allow_html=True)
-    with col4:
-        st.markdown("<div class='grid-header'>ALCANÇADO</div>", unsafe_allow_html=True)
-    with col5:
-        st.markdown("<div class='grid-header'>PERCENTUAL</div>", unsafe_allow_html=True)
-    with col6:
-        st.markdown("<div class='grid-header'>FALTA / SUPERADO</div>", unsafe_allow_html=True)
-        
-    st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
-
-    # Renderização dos Blocos
+    # Células da mesma linha crescem juntas quando o nome do indicador quebra.
+    cabecalhos = ["RESPONSABILIDADES", "INDICADOR / TÓPICO", "META", "ALCANÇADO", "PERCENTUAL", "FALTA / SUPERADO"]
+    tabela = ['<div class="indicators-scroll" role="region" aria-label="Metas e resultados por indicador" tabindex="0"><table class="indicators-table">']
+    tabela.append('<colgroup><col style="width:17.5%"><col style="width:35%">' + '<col style="width:11.875%">' * 4 + '</colgroup>')
+    tabela.append('<thead><tr>' + ''.join(f'<th scope="col" class="grid-header">{titulo}</th>' for titulo in cabecalhos) + '</tr></thead>')
     for grupo in grupos_responsabilidades:
-        col1, col2, col3, col4, col5, col6 = st.columns([2.5, 5, 1.7, 1.7, 1.7, 1.7])
-        
-        # Coluna 1: Responsabilidade
-        with col1:
-            st.markdown(
-                f"<div class='pillar-box-merged {grupo['classe']}'>{grupo['pilar']}</div>", 
-                unsafe_allow_html=True
-            )
-            
-        # Coluna 2: Tópicos carregando imagem da pasta Imagens
-        with col2:
-            for t in grupo["topicos"]:
-                img_tag = obter_imagem_html(t['nome'])
-                st.markdown(
-                    f"<div class='topic-row'>{img_tag}<span>{t['nome']}</span></div>", 
-                    unsafe_allow_html=True
-                )
-                
-        # Coluna 3: Meta
-        with col3:
-            for t in grupo["topicos"]:
-                dado_topico = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == t['nome'].strip().lower()]
-                val_meta = int(dado_topico['V. META'].values[0]) if not dado_topico.empty and 'V. META' in dado_topico and pd.notna(dado_topico['V. META'].values[0]) else 0
-                st.markdown(f"<div class='val-box'>{val_meta}</div>", unsafe_allow_html=True)
-                
-        # Coluna 4: Alcançado
-        with col4:
-            for t in grupo["topicos"]:
-                dado_topico = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == t['nome'].strip().lower()]
-                val_alc = int(dado_topico['V. ALCANÇADO'].values[0]) if not dado_topico.empty and 'V. ALCANÇADO' in dado_topico and pd.notna(dado_topico['V. ALCANÇADO'].values[0]) else 0
-                st.markdown(f"<div class='val-box'>{val_alc}</div>", unsafe_allow_html=True)
-
-        # Coluna 5: Percentual de atingimento da meta
-        with col5:
-            for t in grupo["topicos"]:
-                dado_topico = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == t['nome'].strip().lower()]
-                percentual = "—"
-                classe_percentual = ""
-                if not dado_topico.empty:
-                    meta = dado_topico['V. META'].iloc[0]
-                    alcancado = dado_topico['V. ALCANÇADO'].iloc[0]
-                    if pd.notna(meta) and pd.notna(alcancado) and meta > 0:
-                        atingimento = alcancado / meta
-                        percentual = f"{atingimento:.1%}".replace(".", ",")
-                        classe_percentual = "percentual-meta-atingida" if atingimento >= 1 else "percentual-abaixo-meta"
-                st.markdown(f"<div class='val-box {classe_percentual}'>{percentual}</div>", unsafe_allow_html=True)
-
-        # Coluna 6: Falta
-        with col6:
-            for t in grupo["topicos"]:
-                dado_topico = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == t['nome'].strip().lower()]
-                
-                val_meta = int(dado_topico['V. META'].values[0]) if not dado_topico.empty and 'V. META' in dado_topico and pd.notna(dado_topico['V. META'].values[0]) else 0
-                val_alc = int(dado_topico['V. ALCANÇADO'].values[0]) if not dado_topico.empty and 'V. ALCANÇADO' in dado_topico and pd.notna(dado_topico['V. ALCANÇADO'].values[0]) else 0
-                
-                if not dado_topico.empty and 'FALTA / SUPERADO' in dado_topico and pd.notna(dado_topico['FALTA / SUPERADO'].values[0]):
-                    val_falta = int(dado_topico['FALTA / SUPERADO'].values[0])
-                else:
-                    val_falta = val_meta - val_alc
-                    
-                classe_falta = ""
-                falta_exibida = str(abs(val_falta))
-                if not dado_topico.empty:
-                    meta = dado_topico['V. META'].iloc[0]
-                    alcancado = dado_topico['V. ALCANÇADO'].iloc[0]
-                    if pd.notna(meta) and pd.notna(alcancado) and meta > 0:
-                        classe_falta = "percentual-meta-atingida" if alcancado >= meta else "percentual-abaixo-meta"
-                        if alcancado > meta:
-                            falta_exibida = f"+{abs(val_falta)}"
-                st.markdown(f"<div class='val-box-falta {classe_falta}'>{falta_exibida}</div>", unsafe_allow_html=True)
+        tabela.append('<tbody>')
+        for indice, topico in enumerate(grupo["topicos"]):
+            dado = df_filtrado[df_filtrado['TOPICO'].astype(str).str.strip().str.lower() == topico['nome'].strip().lower()]
+            registro = dado.iloc[0] if not dado.empty else None
+            meta = registro.get('V. META') if registro is not None else None
+            alcancado = registro.get('V. ALCANÇADO') if registro is not None else None
+            val_meta = int(meta) if pd.notna(meta) else 0
+            val_alc = int(alcancado) if pd.notna(alcancado) else 0
+            falta = registro.get('FALTA / SUPERADO') if registro is not None else None
+            val_falta = int(falta) if pd.notna(falta) else val_meta - val_alc
+            percentual = "—"
+            classe = ""
+            falta_exibida = str(abs(val_falta))
+            if pd.notna(meta) and pd.notna(alcancado) and meta > 0:
+                percentual = f"{alcancado / meta:.1%}".replace(".", ",")
+                classe = "percentual-meta-atingida" if alcancado >= meta else "percentual-abaixo-meta"
+                if alcancado > meta:
+                    falta_exibida = f"+{abs(val_falta)}"
+            tabela.append('<tr>')
+            if indice == 0:
+                tabela.append(f'<td rowspan="{len(grupo["topicos"])}" class="pillar-box-merged {grupo["classe"]}">{escape(grupo["pilar"])}</td>')
+            tabela.append(f'<td class="topic-row"><div class="indicator-topic-content">{obter_imagem_html(topico["nome"])}<span>{escape(topico["nome"])}</span></div></td>')
+            tabela.append(f'<td class="val-box">{val_meta}</td><td class="val-box">{val_alc}</td>')
+            tabela.append(f'<td class="val-box {classe}">{percentual}</td><td class="val-box-falta {classe}">{falta_exibida}</td>')
+            tabela.append('</tr>')
+        tabela.append('</tbody>')
+    tabela.append('</table></div>')
+    st.markdown(''.join(tabela), unsafe_allow_html=True)
 
 # Ações práticas, antes da citação. O retrato original é enquadrado com CSS,
 # mantendo a imagem de referência intacta e sem exibir seu fundo externo.
