@@ -347,7 +347,30 @@ st.markdown("""
         left: 50%;
         transform: translate(-49.62%, -50.72%);
     }
-    @media (max-width: 900px) {
+    /* Na horizontal, preserva os quatro quadrantes e o retrato central. */
+    @media (max-width: 1100px) and (orientation: landscape) {
+        .area-actions { grid-auto-rows: 1fr; margin-top: 30px; }
+        .area-christ-portrait { width: 112px; height: 112px; border-width: 6px; }
+        .area-action-card {
+            min-height: 180px;
+            padding: 18px;
+            -webkit-mask-image: radial-gradient(circle at var(--curve-x) var(--curve-y), transparent 71px, #000 72px);
+            mask-image: radial-gradient(circle at var(--curve-x) var(--curve-y), transparent 71px, #000 72px);
+        }
+        .area-action-card:nth-of-type(odd) { padding-right: 78px; }
+        .area-action-card:nth-of-type(even) { padding-left: 86px; }
+        .area-action-card::after { width: 160px; height: 160px; }
+        .action-baptisms::after { right: -92px; bottom: -92px; }
+        .action-attendance::after { left: -92px; bottom: -92px; }
+        .action-temple::after { right: -92px; top: -92px; }
+        .action-missionaries::after { left: -92px; top: -92px; }
+        .area-action-card h3 { font-size: 18px !important; }
+        .area-action-card ul { font-size: 14px; line-height: 1.4; }
+        .area-action-icon { width: 48px; height: 48px; }
+        .area-action-card h3::after { margin-top: 9px; width: 48px; }
+    }
+    /* Somente na vertical o retrato aparece acima dos blocos. */
+    @media (max-width: 900px) and (orientation: portrait) {
         .area-actions { gap: 16px; margin-top: 30px; }
         .area-christ-portrait {
             position: relative;
@@ -374,7 +397,7 @@ st.markdown("""
             height: 58px;
         }
     }
-    @media (max-width: 600px) {
+    @media (max-width: 600px) and (orientation: portrait) {
         .area-actions { grid-template-columns: minmax(0, 1fr); gap: 14px; }
         .area-action-card { border-radius: 16px; }
         .area-action-card ul { font-size: 16px; }
