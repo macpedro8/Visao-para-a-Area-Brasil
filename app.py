@@ -17,6 +17,7 @@ st.markdown("""
         background-color: #08111e;
         color: #ffffff;
     }
+    [data-testid="stHeader"] { background-color: #08111e; }
     
     .main-title {
         color: #00b4d8 !important;
@@ -203,6 +204,181 @@ st.markdown("""
         margin-top: 30px;
         font-size: 20px;
     }
+
+    /* Ações práticas: texto responsivo sobre o fundo do próprio painel. */
+    .area-actions {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        max-width: 1180px;
+        margin: 42px auto 0;
+        isolation: isolate;
+    }
+    .area-action-card {
+        position: relative;
+        overflow: hidden;
+        min-width: 0;
+        min-height: 210px;
+        padding: 24px 30px;
+        border-radius: 20px;
+        color: #fff;
+        box-sizing: border-box;
+    }
+    .area-action-card:nth-of-type(odd) { padding-right: 96px; }
+    .area-action-card:nth-of-type(even) { padding-left: 112px; }
+    .action-baptisms {
+        background: #037aa0;
+        --curve-x: calc(100% + 12px);
+        --curve-y: calc(100% + 12px);
+    }
+    .action-attendance {
+        background: #e66a21;
+        --curve-x: -12px;
+        --curve-y: calc(100% + 12px);
+    }
+    .action-temple {
+        background: #01b6d0;
+        --curve-x: calc(100% + 12px);
+        --curve-y: -12px;
+    }
+    .action-missionaries {
+        background: #50a83e;
+        --curve-x: -12px;
+        --curve-y: -12px;
+    }
+    /* Os quatro recortes compartilham o centro do retrato de Cristo. */
+    .area-action-card {
+        -webkit-mask-image: radial-gradient(circle at var(--curve-x) var(--curve-y), transparent 111px, #000 112px);
+        mask-image: radial-gradient(circle at var(--curve-x) var(--curve-y), transparent 111px, #000 112px);
+    }
+    .area-action-card::after {
+        content: "";
+        position: absolute;
+        width: 240px;
+        height: 240px;
+        border: 2px solid rgba(255, 255, 255, .9);
+        border-radius: 50%;
+        box-sizing: border-box;
+        pointer-events: none;
+    }
+    .action-baptisms::after { right: -132px; bottom: -132px; }
+    .action-attendance::after { left: -132px; bottom: -132px; }
+    .action-temple::after { right: -132px; top: -132px; }
+    .action-missionaries::after { left: -132px; top: -132px; }
+    .area-action-card h3 {
+        color: #fff !important;
+        font-size: clamp(19px, 1.7vw, 25px) !important;
+        line-height: 1.2;
+        padding: 0 !important;
+        margin: 0 0 16px;
+        font-weight: 750;
+    }
+    .area-action-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 14px;
+    }
+    .area-action-heading h3 { flex: 1; min-width: 0; margin-bottom: 0; }
+    .area-action-icon {
+        position: absolute;
+        top: 24px;
+        right: 18px;
+        width: 70px;
+        height: 70px;
+        flex-shrink: 0;
+        object-fit: contain;
+        /* Preserva as figuras originais e integra o fundo à cor do bloco. */
+        filter: grayscale(1) brightness(.6) contrast(10);
+        mix-blend-mode: screen;
+    }
+    .action-attendance .area-action-icon {
+        left: 18px;
+        right: auto;
+    }
+    .action-temple .area-action-icon {
+        top: auto;
+        bottom: 24px;
+    }
+    .action-missionaries .area-action-icon {
+        top: auto;
+        right: auto;
+        bottom: 24px;
+        left: 18px;
+    }
+    .area-action-card h3::after {
+        content: "";
+        display: block;
+        width: 64px;
+        height: 3px;
+        border-radius: 2px;
+        background: currentColor;
+        margin-top: 12px;
+        opacity: .85;
+    }
+    .area-action-card ul {
+        margin: 0;
+        padding-left: 19px;
+        font-size: 16px;
+        line-height: 1.45;
+    }
+    .area-action-card li + li { margin-top: 8px; }
+    .area-christ-portrait {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 188px;
+        height: 188px;
+        border: 8px solid #08111e;
+        border-radius: 50%;
+        overflow: hidden;
+        box-sizing: content-box;
+        z-index: 1;
+        background: #08111e;
+    }
+    .area-christ-portrait img {
+        position: absolute;
+        width: 700%;
+        max-width: none !important;
+        height: auto;
+        top: 50%;
+        left: 50%;
+        transform: translate(-49.62%, -50.72%);
+    }
+    @media (max-width: 900px) {
+        .area-actions { gap: 16px; margin-top: 30px; }
+        .area-christ-portrait {
+            position: relative;
+            top: auto;
+            left: auto;
+            transform: none;
+            grid-column: 1 / -1;
+            justify-self: center;
+            margin-bottom: 4px;
+            width: 146px;
+            height: 146px;
+        }
+        .area-action-card:nth-of-type(n) {
+            padding: 22px;
+            min-height: 0;
+            -webkit-mask-image: none;
+            mask-image: none;
+        }
+        .area-action-card::after { display: none; }
+        .area-action-card h3 { font-size: 22px !important; }
+        .area-action-card .area-action-icon {
+            position: static;
+            width: 58px;
+            height: 58px;
+        }
+    }
+    @media (max-width: 600px) {
+        .area-actions { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .area-action-card { border-radius: 16px; }
+        .area-action-card ul { font-size: 16px; }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -334,7 +510,7 @@ if not df.empty:
     with col5:
         st.markdown("<div class='grid-header'>PERCENTUAL</div>", unsafe_allow_html=True)
     with col6:
-        st.markdown("<div class='grid-header'>FALTA</div>", unsafe_allow_html=True)
+        st.markdown("<div class='grid-header'>FALTA / SUPERADO</div>", unsafe_allow_html=True)
         
     st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
@@ -395,8 +571,8 @@ if not df.empty:
                 val_meta = int(dado_topico['V. META'].values[0]) if not dado_topico.empty and 'V. META' in dado_topico and pd.notna(dado_topico['V. META'].values[0]) else 0
                 val_alc = int(dado_topico['V. ALCANÇADO'].values[0]) if not dado_topico.empty and 'V. ALCANÇADO' in dado_topico and pd.notna(dado_topico['V. ALCANÇADO'].values[0]) else 0
                 
-                if not dado_topico.empty and 'FALTA' in dado_topico and pd.notna(dado_topico['FALTA'].values[0]):
-                    val_falta = int(dado_topico['FALTA'].values[0])
+                if not dado_topico.empty and 'FALTA / SUPERADO' in dado_topico and pd.notna(dado_topico['FALTA / SUPERADO'].values[0]):
+                    val_falta = int(dado_topico['FALTA / SUPERADO'].values[0])
                 else:
                     val_falta = val_meta - val_alc
                     
@@ -410,6 +586,40 @@ if not df.empty:
                         if alcancado > meta:
                             falta_exibida = f"+{abs(val_falta)}"
                 st.markdown(f"<div class='val-box-falta {classe_falta}'>{falta_exibida}</div>", unsafe_allow_html=True)
+
+# Ações práticas, antes da citação. O retrato original é enquadrado com CSS,
+# mantendo a imagem de referência intacta e sem exibir seu fundo externo.
+caminho_referencia = os.path.join(os.path.dirname(__file__), "Imagens", "Referencia_acoes_area.png")
+with open(caminho_referencia, "rb") as arquivo_referencia:
+    retrato_base64 = base64.b64encode(arquivo_referencia.read()).decode("ascii")
+
+def figura_acao(nome_arquivo, descricao):
+    caminho = os.path.join(os.path.dirname(__file__), "Imagens", nome_arquivo)
+    with open(caminho, "rb") as arquivo:
+        conteudo = base64.b64encode(arquivo.read()).decode("ascii")
+    return f'<img class="area-action-icon" src="data:image/png;base64,{conteudo}" alt="{descricao}" />'
+
+st.markdown(f"""
+<section class="area-actions" aria-label="Ações práticas da Visão para a Área">
+<div class="area-christ-portrait"><img src="data:image/png;base64,{retrato_base64}" alt="Jesus Cristo, ao centro das ações da Visão para a Área" /></div>
+<article class="area-action-card action-baptisms">
+<div class="area-action-heading"><h3>Batismos de Conversos</h3>{figura_acao("Acao_batismos.png", "Símbolo do batismo")}</div>
+<ul><li>Reunião de coordenação missionária semanal</li><li>Ninguém senta sozinho</li></ul>
+</article>
+<article class="area-action-card action-attendance">
+<div class="area-action-heading"><h3>Frequência Sacramental</h3>{figura_acao("Acao_frequencia.png", "Bandeja do sacramento")}</div>
+<ul><li>Resgate e fortalecimento de membros menos ativos por meio da ministração</li><li>Centros de força</li></ul>
+</article>
+<article class="area-action-card action-temple">
+<div class="area-action-heading"><h3>Recomendação para o Templo</h3>{figura_acao("Acao_templo.png", "Símbolo do templo")}</div>
+<ul><li>Preparar jovens e recém-conversos para investidura</li><li>Caravanas regulares ao Templo</li></ul>
+</article>
+<article class="area-action-card action-missionaries">
+<div class="area-action-heading"><h3>Missionários Servindo</h3>{figura_acao("Acao_missionarios.png", "Símbolo dos missionários")}</div>
+<ul><li>Frequência aos Seminários e Institutos</li><li>Chamado de coordenador missionário</li></ul>
+</article>
+</section>
+""", unsafe_allow_html=True)
 
 # Rodapé
 st.markdown("<p class='footer-quote'>\"Eu plantei; Apolo regou; mas Deus deu o crescimento.\" (1 Coríntios 3:6)</p>", unsafe_allow_html=True)
